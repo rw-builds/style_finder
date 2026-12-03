@@ -33,16 +33,20 @@ class ImageProcessor:
         """
         # TODO: Initialize the device (CPU or GPU)
         # Hint: Use torch.device to determine if CUDA is available
-        self.device = None  # YOUR CODE HERE
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
         # TODO: Load the pre-trained ResNet50 model and set it to evaluation mode
         # Hint: Use resnet50(pretrained=True) and move it to the device
-        self.model = None  # YOUR CODE HERE
+        self.model = resnet50(pretrained=True).to(self.device)
         
         # TODO: Create the preprocessing pipeline using transforms.Compose
         # The pipeline should resize, convert to tensor, and normalize the image
-        self.preprocess = None  # YOUR CODE HERE
-    
+        self.preprocess = transforms.Compose([
+            transforms.Resize(image_size),
+            transforms.ToTensor(),  # Converts the image to a PyTorch tensor (channels × height × width) and scales pixel values to [0, 1].
+            transforms.Normalize(mean=norm_mean, std=norm_std),  # Standardizes each RGB channel using (value - mean) / std, matching the input format expected by the pretrained ResNet50.
+        ])
+        
     def encode_image(self, image_input, is_url=True):
         """
         Encode an image and extract its feature vector.
