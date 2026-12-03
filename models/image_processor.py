@@ -31,22 +31,16 @@ class ImageProcessor:
             norm_mean (list): Normalization mean values for RGB channels
             norm_std (list): Normalization standard deviation values for RGB channels
         """
-        # TODO: Initialize the device (CPU or GPU)
-        # Hint: Use torch.device to determine if CUDA is available
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
-        # TODO: Load the pre-trained ResNet50 model and set it to evaluation mode
-        # Hint: Use resnet50(pretrained=True) and move it to the device
         self.model = resnet50(pretrained=True).to(self.device)
         
-        # TODO: Create the preprocessing pipeline using transforms.Compose
-        # The pipeline should resize, convert to tensor, and normalize the image
         self.preprocess = transforms.Compose([
             transforms.Resize(image_size),
             transforms.ToTensor(),  # Converts the image to a PyTorch tensor (channels × height × width) and scales pixel values to [0, 1].
             transforms.Normalize(mean=norm_mean, std=norm_std),  # Standardizes each RGB channel using (value - mean) / std, matching the input format expected by the pretrained ResNet50.
         ])
-        
+
     def encode_image(self, image_input, is_url=True):
         """
         Encode an image and extract its feature vector.
@@ -59,22 +53,33 @@ class ImageProcessor:
             dict: Contains 'base64' string and 'vector' (feature embedding)
         """
         try:
-            # TODO: Load the image based on the input type (URL or file path)
-            # Hint: Use requests.get for URLs and Image.open for file paths
-            # Don't forget to convert to RGB format
-            image = None  # YOUR CODE HERE
+            if is_url:
+                # Fetch from URL
+                response = requests.get(image_input)
+                response.raise_for_status()  # Raises an HTTPError if the request returned an unsuccessful status code.
+                image = Image.open(BytesIO(response.content)).convert("RGB")
+            else:
+                # Load the image from a local file
+                image = Image.open(image_input).convert("RGB")
             
-            # TODO: Convert image to Base64
-            # Hint: Use BytesIO and base64.b64encode
-            base64_string = None  # YOUR CODE HERE
+            # Convert image a jpeg then to base64
+            buffered = BytesIO()
+            image.save(buffered, format="JPEG")
+            base64_string = base64.b64encode(buffered.getvalue()).decode("utf-8")
             
-            # TODO: Preprocess the image for ResNet50
-            # Hint: Use the preprocess pipeline and add a batch dimension with unsqueeze(0)
-            input_tensor = None  # YOUR CODE HERE
+            # Preprocess the image for ResNet50
+            # for batch processing use input_tensor = torch.stack([self.preprocess(image) for image in images]).to(self.device)
+            # or could use input_tensor = torch.stack([self.preprocess(image)]).to(self.device) for 1 image
+            input_tensor = self.preprocess(image).unsqueeze(0).to(self.device)
             
-            # TODO: Extract features using ResNet50 and convert to numpy array
+            # Extract features using ResNet50 and convert to numpy array
             # Hint: Use torch.no_grad() to disable gradient calculation
-            feature_vector = None  # YOUR CODE HERE
+            with torch.no_grad(): # Disables gradient tracking during feature extraction, saving memory and computation (gradients are needed when training a model)
+                features = self.model(input_tensor)
+            
+            # without no_grad, need to detach the tensor first or numpy will error
+            # feature_vector = features.detach().cpu().numpy().flatten()
+            feature_vector =features.cpu().numpy().flatten()
             
             return {"base64": base64_string, "vector": feature_vector}
         except Exception as e:
