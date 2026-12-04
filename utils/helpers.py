@@ -20,11 +20,9 @@ def get_all_items_for_image(image_url, dataset):
     Returns:
         DataFrame: All items related to the image
     """
-    # TODO: Find all items related to the image URL in the dataset
-    
-    # TODO: Log the number of items found
-    
-    # TODO: Return the related items
+    related_items = dataset[dataset['Image URL'] == image_url]
+    logger.info(f"Found {len(related_items)} items related to image URL: {image_url}")
+    return related_items
 
 def format_alternatives_response(user_response, alternatives, similarity_score, threshold=0.8):
     """
@@ -40,7 +38,6 @@ def format_alternatives_response(user_response, alternatives, similarity_score, 
         str: Enhanced response with alternatives
     """
     # Check if user_response is problematic
-    # Super confusing naming, this is the response from the model
     if not user_response or any(phrase in user_response for phrase in [
             "I'm not able to provide", 
             "I cannot", 
@@ -69,7 +66,6 @@ def format_alternatives_response(user_response, alternatives, similarity_score, 
             enhanced_response += "- No alternatives found.\n"
     
     return enhanced_response
-
 
 def process_response(response: str) -> str:
     """
